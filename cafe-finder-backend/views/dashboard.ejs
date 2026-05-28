@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Management Console | Café Finder Core</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --accent-orange: #e67e22;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --surface-white: #ffffff;
+            --border-light: #e2e8f0;
+            --success-green: #10b981;
+            --danger-red: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
+        body { background-color: var(--bg-primary); color: var(--text-main); display: flex; min-height: 100vh; }
+
+        /* Left Application Sidebar Dock */
+        .sidebar { width: 260px; background-color: var(--sidebar-bg); color: white; padding: 24px 16px; flex-shrink: 0; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; padding-bottom: 32px; border-bottom: 1px solid var(--sidebar-hover); margin-bottom: 24px; }
+        .sidebar-brand i { color: var(--accent-orange); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #94a3b8; text-decoration: none; border-radius: 8px; font-weight: 500; transition: all 0.2s; margin-bottom: 8px; }
+        .nav-item:hover, .nav-item.active { background-color: var(--sidebar-hover); color: white; }
+        .nav-item.active i { color: var(--accent-orange); }
+
+        /* Core Stage Content Panel Container Layout */
+        .main-stage { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        .stage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
+        .stage-title h1 { font-size: 28px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+        .stage-title p { color: var(--text-muted); font-size: 14px; }
+
+        /* Metrics Grid KPI Visualization Panel */
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-bottom: 40px; }
+        .metric-card { background: var(--surface-white); border-radius: 12px; padding: 24px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border-light); box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+        .metric-info h3 { font-size: 14px; text-transform: uppercase; tracking: 0.05em; color: var(--text-muted); margin-bottom: 8px; }
+        .metric-info p { font-size: 32px; font-weight: 700; color: #1e293b; }
+        .metric-icon-box { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .bg-blue { background-color: #eff6ff; color: #3b82f6; }
+        .bg-green { background-color: #ecfdf5; color: var(--success-green); }
+        .bg-orange { background-color: #fff7ed; color: var(--accent-orange); }
+
+        /* Data Grid Table Layout */
+        .data-card { background: var(--surface-white); border-radius: 12px; border: 1px solid var(--border-light); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); overflow: hidden; }
+        .card-header-context { padding: 20px 24px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; }
+        .card-header-context h2 { font-size: 18px; font-weight: 600; color: #1e293b; }
+        
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background-color: #f8fafc; padding: 14px 24px; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border-light); }
+        td { padding: 16px 24px; font-size: 14px; vertical-align: middle; border-bottom: 1px solid var(--border-light); color: var(--text-main); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #fafafa; }
+
+        /* Identity Profiles Structuring Elements */
+        .user-meta { display: flex; align-items: center; gap: 12px; }
+        .avatar-stub { width: 36px; height: 36px; border-radius: 50%; background-color: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--text-muted); }
+        .system-id-string { font-family: 'Courier New', monospace; font-size: 12px; color: var(--text-muted); }
+
+        /* Status Badging Visuals */
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+        .badge.active { background-color: #d1fae5; color: #065f46; }
+        .badge.inactive { background-color: #fee2e2; color: #991b1b; }
+        .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+        .badge.active .badge-dot { background-color: var(--success-green); }
+        .badge.inactive .badge-dot { background-color: var(--danger-red); }
+
+        /* Form Submissions Handling Control Operations Buttons */
+        .btn-action-trigger { background-color: var(--surface-white); border: 1px solid var(--border-light); color: var(--text-main); padding: 8px 14px; font-size: 13px; font-weight: 500; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-action-trigger:hover { background-color: #f1f5f9; border-color: #cbd5e1; }
+        .btn-action-trigger.suspend-mode:hover { color: var(--danger-red); border-color: #fca5a5; background-color: #fef2f2; }
+        .btn-action-trigger.activate-mode:hover { color: var(--success-green); border-color: #6ee7b7; background-color: #ecfdf5; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-mug-saucer"></i>
+            <span>CafeFinder Core</span>
+        </div>
+        <nav>
+            <a href="/admin/dashboard" class="nav-item active">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Metrics Overview</span>
+            </a>
+            <a href="#" class="nav-item" onclick="alert('System Management modules active')">
+                <i class="fa-solid fa-shop"></i>
+                <span>Cafe Database</span>
+            </a>
+            <a href="#" class="nav-item" onclick="alert('Analytical parameters tracking online')">
+                <i class="fa-solid fa-gears"></i>
+                <span>System Config</span>
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-stage">
+        <header class="stage-header">
+            <div class="stage-title">
+                <h1>Control Console Panel</h1>
+                <p>System Overview & User Management Core Panel</p>
+            </div>
+        </header>
+
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-info">
+                    <h3>Total Users</h3>
+                    <p><%= totalUsers %></p>
+                </div>
+                <div class="metric-icon-box bg-blue">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-info">
+                    <h3>Active Mobile Sessions</h3>
+                    <p><%= activeUsers %></p>
+                </div>
+                <div class="metric-icon-box bg-orange">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-info">
+                    <h3>Engine Hub Data</h3>
+                    <p>Online</p>
+                </div>
+                <div class="metric-icon-box bg-green">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+            </div>
+        </section>
+
+        <div class="data-card">
+            <div class="card-header-context">
+                <h2>Registered Mobile Accounts</h2>
+            </div>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Unique Account ID</th>
+                            <th>Identity Description</th>
+                            <th>System Role Mapping</th>
+                            <th>Operational State</th>
+                            <th style="text-align: right;">Operations Management</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if(users && users.length > 0) { %>
+                            <% users.forEach(user => { %>
+                                <tr>
+                                    <td class="system-id-string"><%= user._id %></td>
+                                    <td>
+                                        <div class="user-meta">
+                                            <div class="avatar-stub">
+                                                <%= user.name ? user.name.charAt(0).toUpperCase() : 'U' %>
+                                            </div>
+                                            <div>
+                                                <div style="font-weight: 600; color: #1e293b;"><%= user.name %></div>
+                                                <div style="font-size: 13px; color: var(--text-muted);"><%= user.email %></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span style="font-size: 13px; font-weight: 500; color: #475569; background: #f1f5f9; padding: 4px 8px; border-radius: 4px;">
+                                            <%= user.role ? user.role.toUpperCase() : 'USER' %>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge <%= user.isActive !== false ? 'active' : 'inactive' %>">
+                                            <div class="badge-dot"></div>
+                                            <%= user.isActive !== false ? 'Active Account' : 'Suspended' %>
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <form action="/admin/users/toggle-status/<%= user._id %>" method="POST" style="margin:0; display: inline-block;">
+                                            <% if(user.isActive !== false) { %>
+                                                <button type="submit" class="btn-action-trigger suspend-mode">
+                                                    <i class="fa-solid fa-user-slash"></i> Restrict Access
+                                                </button>
+                                            <% } else { %>
+                                                <button type="submit" class="btn-action-trigger activate-mode">
+                                                    <i class="fa-solid fa-user-check"></i> Restore Profile
+                                                </button>
+                                            <% } %>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="5" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                    <i class="fa-solid fa-folder-open" style="font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                                    No records found matching current collection indexation parameters.
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
